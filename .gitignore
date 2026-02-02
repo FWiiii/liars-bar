@@ -1,0 +1,15 @@
+.DS_Store
+node_modules
+npm-debug.log*
+*.log
+
+# build outputs
+liars-bar-web/dist
+liars-bar-backend/dist
+
+# env files
+.env
+.env.*
+
+# misc
+*.local

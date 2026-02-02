@@ -1,0 +1,15 @@
+{
+  "name": "liars-bar",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "liars-bar-web",
+    "liars-bar-backend"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace liars-bar-web run dev",
+    "dev:backend": "npm --workspace liars-bar-backend run dev",
+    "build:web": "npm --workspace liars-bar-web run build",
+    "build:backend": "npm --workspace liars-bar-backend run build"
+  }
+}
