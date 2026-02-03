@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 
-import type { Card } from '../types/game';
+import type { Card } from '../types';
 
 interface CardProps {
   card: Card;

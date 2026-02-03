@@ -6,22 +6,6 @@ export interface Card {
   isFaceUp: boolean;
 }
 
-export interface User {
-  id: string;
-  nickname: string;
-  avatar?: string;
-  isOnline: boolean;
-}
-
-export interface Player {
-  userId: string;
-  nickname: string;
-  isReady: boolean;
-  isAlive: boolean;
-  cards: Card[];
-  position: number;
-}
-
 export interface GameState {
   currentRound: number;
   currentPlayerIndex: number;
@@ -30,16 +14,22 @@ export interface GameState {
   playedCounts: Record<string, number>;
   turnPhase: 'play' | 'challenge' | 'punish';
   pendingPunishmentUserId: string | null;
+  bulletTotal: number;
+  bulletsFired: number;
   bullets: number[];
   currentBulletPosition: number;
+  rouletteStates?: Record<string, RouletteState>;
 }
 
-export interface Room {
-  id: string;
-  hostId: string;
-  players: Player[];
-  maxPlayers: number;
-  status: 'waiting' | 'playing' | 'finished';
-  gameState?: GameState;
-  createdAt: Date | string;
+export interface RouletteState {
+  bullets: number[];
+  bulletTotal: number;
+  shotsFired: number;
+  remainingChambers: number[];
+}
+
+export interface Deck {
+  cards: Card[];
+  shuffle: () => void;
+  deal: (count: number) => Card[];
 }

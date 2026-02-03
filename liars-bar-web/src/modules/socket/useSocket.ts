@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import io, { Socket } from 'socket.io-client';
 
+import type { ClientToServerEvents, ServerToClientEvents } from './types';
+
 export const useSocket = (serverUrl: string) => {
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {

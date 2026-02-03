@@ -1,14 +1,22 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import type { Card, CardType, Deck, GameState, Room } from '../types/game';
+import type { Room } from '../room/types';
+import type { Card, CardType, Deck, GameState, RouletteState } from './types';
+
+const CHAMBER_COUNT = 6;
+const LIVE_BULLET_COUNT = 2;
 
 export class GameManager {
   startGame(room: Room): GameState {
     const deck = this.createAndShuffleDeck();
+    deck.shuffle();
     const cardsPerPlayer = Math.floor(deck.cards.length / room.players.length);
+    const rouletteStates: Record<string, RouletteState> = {};
 
     room.players.forEach((player) => {
+      player.isAlive = true;
       player.cards = deck.deal(cardsPerPlayer);
+      rouletteStates[player.userId] = this.createRouletteState();
     });
 
     const gameState: GameState = {
@@ -19,14 +27,17 @@ export class GameManager {
       playedCounts: {},
       turnPhase: 'play',
       pendingPunishmentUserId: null,
-      bullets: this.generateBulletPositions(),
+      bulletTotal: LIVE_BULLET_COUNT,
+      bulletsFired: 0,
+      bullets: [],
       currentBulletPosition: 0,
+      rouletteStates,
     };
 
     return gameState;
   }
 
-  playCards(room: Room, userId: string, cardIds: string[]): void {
+  playCards(room: Room, userId: string, cardIds: string[] | undefined): void {
     const player = room.players.find((p) => p.userId === userId);
     const gameState = room.gameState;
 
@@ -42,7 +53,7 @@ export class GameManager {
       throw new Error('不是你的回合');
     }
 
-    if (cardIds.length === 0) {
+    if (!Array.isArray(cardIds) || cardIds.length === 0) {
       throw new Error('请选择要出的牌');
     }
 
@@ -129,6 +140,10 @@ export class GameManager {
     gameState.playedCards = [];
     gameState.turnPhase = 'punish';
     gameState.pendingPunishmentUserId = loser.userId;
+    const rouletteState = this.ensureRouletteState(gameState, loser.userId);
+    gameState.bullets = rouletteState.bullets;
+    gameState.bulletTotal = rouletteState.bulletTotal;
+    gameState.bulletsFired = rouletteState.shotsFired;
 
     return {
       winner: wasLying ? challenger : currentPlayer,
@@ -157,15 +172,27 @@ export class GameManager {
       throw new Error('玩家不存在');
     }
 
-    const bullets = this.generateBulletPositions();
-    const position = Math.floor(Math.random() * 6);
-    gameState.bullets = bullets;
+    const rouletteState = this.ensureRouletteState(gameState, userId);
+    if (rouletteState.remainingChambers.length === 0) {
+      const refreshed = this.createRouletteState();
+      rouletteState.bullets = refreshed.bullets;
+      rouletteState.bulletTotal = refreshed.bulletTotal;
+      rouletteState.shotsFired = refreshed.shotsFired;
+      rouletteState.remainingChambers = refreshed.remainingChambers;
+    }
+    gameState.bullets = rouletteState.bullets;
+    gameState.bulletTotal = rouletteState.bulletTotal;
+    const nextIndex = Math.floor(Math.random() * rouletteState.remainingChambers.length);
+    const position = rouletteState.remainingChambers.splice(nextIndex, 1)[0];
     gameState.currentBulletPosition = position;
-    const fired = bullets.includes(position);
+    rouletteState.shotsFired += 1;
+    gameState.bulletsFired = rouletteState.shotsFired;
+    const fired = gameState.bullets.includes(position);
     if (fired) {
       player.isAlive = false;
       player.cards = [];
     }
+    gameState.bullets = [];
     gameState.pendingPunishmentUserId = null;
     gameState.playedCounts = {};
 
@@ -300,7 +327,7 @@ export class GameManager {
 
   private generateBulletPositions(): number[] {
     const positions = [0, 1, 2, 3, 4, 5];
-    const bulletCount = Math.random() > 0.5 ? 2 : 1;
+    const bulletCount = LIVE_BULLET_COUNT;
     const bullets: number[] = [];
 
     for (let i = 0; i < bulletCount; i += 1) {
@@ -309,5 +336,29 @@ export class GameManager {
     }
 
     return bullets.sort((a, b) => a - b);
+  }
+
+  private createRouletteState(): RouletteState {
+    return {
+      bullets: this.generateBulletPositions(),
+      bulletTotal: LIVE_BULLET_COUNT,
+      shotsFired: 0,
+      remainingChambers: [0, 1, 2, 3, 4, 5],
+    };
+  }
+
+  private ensureRouletteState(gameState: GameState, userId: string): RouletteState {
+    if (!gameState.rouletteStates) {
+      gameState.rouletteStates = {};
+    }
+    if (!gameState.rouletteStates[userId]) {
+      gameState.rouletteStates[userId] = this.createRouletteState();
+    }
+    const rouletteState = gameState.rouletteStates[userId];
+    if (!rouletteState.remainingChambers || rouletteState.remainingChambers.length > CHAMBER_COUNT) {
+      rouletteState.remainingChambers = [0, 1, 2, 3, 4, 5];
+      rouletteState.shotsFired = 0;
+    }
+    return rouletteState;
   }
 }

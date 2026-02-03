@@ -1,17 +1,20 @@
 import { create } from 'zustand';
 
-import type { Card, GameState, Room, User } from '../types/game';
+import type { Card, GameState } from '../features/game/types';
+import type { Room, User } from '../features/room/types';
 
 interface GameStore {
   room: Room | null;
   gameState: GameState | null;
   currentUser: User | null;
   hand: Card[];
+  rouletteOutcome: 'blank' | 'fired' | null;
 
   setRoom: (room: Room) => void;
   updateGameState: (state: GameState) => void;
   setCurrentUser: (user: User) => void;
   setHand: (cards: Card[]) => void;
+  setRouletteOutcome: (outcome: 'blank' | 'fired' | null) => void;
   addPlayer: (player: Room['players'][number]) => void;
   removePlayer: (playerId: string) => void;
   clearRoom: () => void;
@@ -22,11 +25,13 @@ export const useGameStore = create<GameStore>((set) => ({
   gameState: null,
   currentUser: null,
   hand: [],
+  rouletteOutcome: null,
 
   setRoom: (room) => set({ room }),
   updateGameState: (state) => set({ gameState: state }),
   setCurrentUser: (user) => set({ currentUser: user }),
   setHand: (cards) => set({ hand: cards }),
+  setRouletteOutcome: (outcome) => set({ rouletteOutcome: outcome }),
   addPlayer: (player) =>
     set((state) => {
       if (!state.room) {
@@ -60,5 +65,5 @@ export const useGameStore = create<GameStore>((set) => ({
         },
       };
     }),
-  clearRoom: () => set({ room: null, gameState: null, hand: [] }),
+  clearRoom: () => set({ room: null, gameState: null, hand: [], rouletteOutcome: null }),
 }));

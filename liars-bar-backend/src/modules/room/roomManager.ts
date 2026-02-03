@@ -1,4 +1,4 @@
-import type { Room } from '../types/game';
+import type { Room } from './types';
 
 export class RoomManager {
   private rooms: Map<string, Room> = new Map();
@@ -81,15 +81,6 @@ export class RoomManager {
     }
 
     return { room, roomDeleted: false };
-  }
-
-  handleDisconnect(userId: string, io: { to: (roomId: string) => { emit: (event: string, payload: unknown) => void } }) {
-    const { room, roomDeleted } = this.removePlayer(userId);
-    if (!room || roomDeleted) {
-      return;
-    }
-
-    io.to(room.id).emit('player-left', { playerId: userId });
   }
 
   private generateRoomCode(): string {
